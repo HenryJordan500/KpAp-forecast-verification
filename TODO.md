@@ -1,15 +1,20 @@
 # To Do
 
+- Figure out what to vary for the ROC curve
+- Tolerance window for binary storm prediction
 
-- Set up continous block bootstrap and tune block length and resample number
-    - Setup notebook to do analysis
-    - Conduct correlation length analysis to pick block length
-    - Conduct analysis to justify resample size (likely close to n)
-    - Create plot which shows time series of Kp resampled compared to original
+- Conduct analysis with no bootstrap or CI 
+- Conduct analysis using block bootstrap method
+
+- Investigate bootstrap methods for time mean varying series such as local block bootstrap or detrended block bootstrap
+    -Conduct analysis using them if they prove relevant
+
+- Justify that resample number should be n
 
 - Using new CB bootstrap infrastructure do analysis
     
 - Conduct analysis of SWPC binary storm prediction skill
+
 - Conduct analysis of SWPC storm onset skill
 - Conduct analysis of SWPC storm duration skill
 
