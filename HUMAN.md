@@ -55,7 +55,7 @@ Compute RMSE, MAE, ME, PE
 
 Measure forecast skill in predicting storm occurance. If given storm threshold Kp was exceeded within a given tolerance window from the SWPC forecast. We provide a breakdown of this skill under various conditions. G1 (Kp >= 4.67), G2 (Kp >= 5.67), G3 (Kp >= 6.67). Included changeable tolerance window so that a valid prediction will still be counted if it is within X hours on either side of forecast prediction. 
 
-Compute HSS, TSS, POD, POFD, FAR, bias, FB, ROC curve
+Compute HSS, POD, FAR, FB (frequency bias), ROC curve
 
 ### Storm Onset Prediction
 

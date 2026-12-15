@@ -55,10 +55,8 @@ def binary_scores(forecast_event, observed_event):
 
     From hits a, false alarms b, misses c and correct negatives d:
     HSS = 2(ad - bc) / [(a + c)(c + d) + (a + b)(b + d)], POD = a / (a + c),
-    POFD = b / (b + d), TSS = POD - POFD (true skill statistic, also
-    Peirce / Hanssen-Kuipers), FAR = b / (a + b), FB = (a + b) / (a + c).
-    Undefined ratios are NaN (0/0) or inf (x/0); TSS is NaN when POD or
-    POFD is.
+    FAR = b / (a + b), FB = (a + b) / (a + c). Undefined ratios are NaN
+    (0/0) or inf (x/0).
 
     Parameters
     ----------
@@ -68,7 +66,7 @@ def binary_scores(forecast_event, observed_event):
     Returns
     -------
     dict
-        'HSS', 'TSS', 'POD', 'POFD', 'FAR', 'FB' -> numpy.float64.
+        'HSS', 'POD', 'FAR', 'FB' -> numpy.float64.
     """
 
     a = float(np.sum(forecast_event & observed_event))
@@ -76,13 +74,9 @@ def binary_scores(forecast_event, observed_event):
     c = float(np.sum(~forecast_event & observed_event))
     d = float(np.sum(~forecast_event & ~observed_event))
     with np.errstate(divide='ignore', invalid='ignore'):
-        pod = np.float64(a) / (a + c)
-        pofd = np.float64(b) / (b + d)
         return {'HSS': (np.float64(2 * (a * d - b * c))
                         / ((a + c) * (c + d) + (a + b) * (b + d))),
-                'TSS': pod - pofd,
-                'POD': pod,
-                'POFD': pofd,
+                'POD': np.float64(a) / (a + c),
                 'FAR': np.float64(b) / (a + b),
                 'FB': np.float64(a + b) / (a + c)}
 
@@ -297,8 +291,6 @@ def statistics_from_totals(totals):
                                          / ((a + c) * (c + d)
                                             + (a + b) * (b + d)))
                     m[f'POD {level}'] = a / (a + c)
-                    m[f'POFD {level}'] = b / (b + d)
-                    m[f'TSS {level}'] = m[f'POD {level}'] - m[f'POFD {level}']
                     m[f'FAR {level}'] = b / (a + b)
                     m[f'FB {level}'] = (a + b) / (a + c)
                 metrics[name] = m

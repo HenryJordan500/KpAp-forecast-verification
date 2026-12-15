@@ -85,8 +85,6 @@ def reference_statistics(data):
                 chance = ((a + b) * (a + c) + (c + d) * (b + d)) / n
                 m[f'HSS {level}'] = divide(a + d - chance, n - chance)
                 m[f'POD {level}'] = divide(a, a + c)
-                m[f'POFD {level}'] = divide(b, b + d)
-                m[f'TSS {level}'] = m[f'POD {level}'] - m[f'POFD {level}']
                 m[f'FAR {level}'] = divide(b, a + b)
                 m[f'FB {level}'] = divide(a + b, a + c)
             metrics[name] = m
@@ -142,41 +140,10 @@ class TestBinaryScores(unittest.TestCase):
         scores = su.binary_scores(*self.events(a=3, b=2, c=1, d=4))
 
         self.assertAlmostEqual(scores['POD'], 3 / 4)
-        self.assertAlmostEqual(scores['POFD'], 2 / 6)
         self.assertAlmostEqual(scores['FAR'], 2 / 5)
         self.assertAlmostEqual(scores['FB'], 5 / 4)
         # 2(ad - bc) / [(a + c)(c + d) + (a + b)(b + d)] = 20 / 50
         self.assertAlmostEqual(scores['HSS'], 0.4)
-        # POD - POFD = 3/4 - 2/6
-        self.assertAlmostEqual(scores['TSS'], 5 / 12)
-
-    def test_tss_matches_determinant_form(self):
-
-        # TSS = (ad - bc) / [(a + c)(b + d)]
-        rng = np.random.default_rng(1)
-        for _ in range(50):
-            a, b, c, d = rng.integers(1, 30, size=4)
-            scores = su.binary_scores(*self.events(a, b, c, d))
-            self.assertAlmostEqual(scores['TSS'],
-                                   (a * d - b * c) / ((a + c) * (b + d)))
-
-    def test_hss_equals_tss_when_unbiased(self):
-
-        # FB = 1 (b = c) makes the two denominators equal
-        for a, b, d in [(3, 2, 10), (1, 7, 40), (12, 5, 5)]:
-            scores = su.binary_scores(*self.events(a, b, b, d))
-            self.assertAlmostEqual(scores['FB'], 1)
-            self.assertAlmostEqual(scores['HSS'], scores['TSS'])
-
-    def test_tss_not_hss_rewards_overforecasting_rare_events(self):
-
-        # Doubling the forecasts of a rare event: 2 more hits, 18 more
-        # false alarms. POFD barely moves, so TSS rises; HSS falls.
-        cautious = su.binary_scores(*self.events(a=2, b=2, c=8, d=988))
-        eager = su.binary_scores(*self.events(a=4, b=20, c=6, d=970))
-
-        self.assertGreater(eager['TSS'], cautious['TSS'])
-        self.assertLess(eager['HSS'], cautious['HSS'])
 
     def test_hss_matches_chance_corrected_form(self):
 
@@ -195,15 +162,14 @@ class TestBinaryScores(unittest.TestCase):
 
         scores = su.binary_scores(*self.events(a=5, b=0, c=0, d=20))
 
-        self.assertEqual(scores, {'HSS': 1.0, 'TSS': 1.0, 'POD': 1.0,
-                                  'POFD': 0.0, 'FAR': 0.0, 'FB': 1.0})
+        self.assertEqual(scores, {'HSS': 1.0, 'POD': 1.0, 'FAR': 0.0,
+                                  'FB': 1.0})
 
     def test_never_forecast(self):
 
         scores = su.binary_scores(*self.events(a=0, b=0, c=5, d=20))
 
         self.assertEqual(scores['HSS'], 0)
-        self.assertEqual(scores['TSS'], 0)
         self.assertEqual(scores['POD'], 0)
         self.assertEqual(scores['FB'], 0)
         self.assertTrue(np.isnan(scores['FAR']))  # 0 / 0
@@ -213,14 +179,12 @@ class TestBinaryScores(unittest.TestCase):
         scores = su.binary_scores(*self.events(a=5, b=20, c=0, d=0))
 
         self.assertEqual(scores['HSS'], 0)
-        self.assertEqual(scores['TSS'], 0)
 
     def test_no_observed_events(self):
 
         scores = su.binary_scores(*self.events(a=0, b=3, c=0, d=20))
 
         self.assertTrue(np.isnan(scores['POD']))
-        self.assertTrue(np.isnan(scores['TSS']))
         self.assertEqual(scores['FB'], np.inf)
         self.assertEqual(scores['FAR'], 1)
         self.assertEqual(scores['HSS'], 0)
@@ -229,9 +193,8 @@ class TestBinaryScores(unittest.TestCase):
 
         scores = su.binary_scores(*self.events(a=0, b=0, c=0, d=20))
 
-        for score in ['HSS', 'TSS', 'POD', 'FAR', 'FB']:
+        for score in ['HSS', 'POD', 'FAR', 'FB']:
             self.assertTrue(np.isnan(scores[score]), score)
-        self.assertEqual(scores['POFD'], 0)
 
     def test_empty_input(self):
 
@@ -263,9 +226,6 @@ class TestForecastMetrics(unittest.TestCase):
         self.assertAlmostEqual(m['FAR G1'], 0)
         # G3: observed and forecast at 7 only
         self.assertAlmostEqual(m['HSS G3'], 1)
-        self.assertAlmostEqual(m['TSS G3'], 1)
-        # G1: POD 1/2, POFD 0
-        self.assertAlmostEqual(m['TSS G1'], 0.5)
 
     def test_negative_bias(self):
 
@@ -327,9 +287,9 @@ class TestVerificationStatistics(unittest.TestCase):
 
         self.assertEqual(result.index.names, ['bucket', 'metric', 'forecast'])
         self.assertTrue(result.index.is_unique)
-        # Per bucket: 3 forecasts x 22 reported, 2 baselines x (SS + 22 Δ)
-        self.assertEqual(len(result), 4 * (3 * 22 + 2 * 23))
-        self.assertEqual(len(result), 448)
+        # Per bucket: 3 forecasts x 16 reported, 2 baselines x (SS + 16 Δ)
+        self.assertEqual(len(result), 4 * (3 * 16 + 2 * 17))
+        self.assertEqual(len(result), 328)
 
     def test_matches_reference(self):
 
@@ -408,7 +368,7 @@ class TestVerificationStatistics(unittest.TestCase):
                 self.assertAlmostEqual(
                     r[('Δ|ME|', f'SWPC − {base}')],
                     abs(r[('ME', 'SWPC')]) - abs(r[('ME', base)]))
-                for metric in ['RMSE', 'HSS G2', 'TSS G1', 'FB G3']:
+                for metric in ['RMSE', 'HSS G2', 'POD G1', 'FB G3']:
                     self.assertAlmostEqual(
                         r[(f'Δ{metric}', f'SWPC − {base}')],
                         r[(metric, 'SWPC')] - r[(metric, base)])
@@ -426,7 +386,8 @@ class TestVerificationStatistics(unittest.TestCase):
             self.assertEqual(r[('SS', f'SWPC vs {base}')], 1)
         for level in su.THRESHOLDS:
             self.assertEqual(r[(f'HSS {level}', 'SWPC')], 1)
-            self.assertEqual(r[(f'TSS {level}', 'SWPC')], 1)
+            self.assertEqual(r[(f'POD {level}', 'SWPC')], 1)
+            self.assertEqual(r[(f'FAR {level}', 'SWPC')], 0)
 
     def test_undefined_scores_without_g3(self):
 
@@ -438,8 +399,8 @@ class TestVerificationStatistics(unittest.TestCase):
 
         self.assertTrue(np.isnan(r[('all', 'POD G3', 'SWPC')]))
         self.assertTrue(np.isnan(r[('all', 'HSS G3', 'SWPC')]))
-        self.assertTrue(np.isnan(r[('all', 'TSS G3', 'SWPC')]))
-        self.assertEqual(r[('all', 'POFD G3', 'SWPC')], 0)
+        self.assertTrue(np.isnan(r[('all', 'FAR G3', 'SWPC')]))
+        self.assertTrue(np.isnan(r[('all', 'FB G3', 'SWPC')]))
 
 
 class TestDayTotals(unittest.TestCase):
@@ -544,7 +505,7 @@ class TestStatisticsFromTotals(unittest.TestCase):
 
         result = su.statistics_from_totals(batch)
 
-        self.assertEqual(result.shape, (5, 448))
+        self.assertEqual(result.shape, (5, 328))
         for i in range(5):
             pdt.assert_frame_equal(
                 result.iloc[[i]].reset_index(drop=True),
