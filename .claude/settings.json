@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_response.filePath // .tool_input.file_path // empty'); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/*.py) ;; *) exit 0 ;; esac; P=~/miniforge3/envs/kpproj/bin/pycodestyle; [ -x \"$P\" ] || P=pycodestyle; out=$(\"$P\" \"$f\" 2>&1) || { printf 'pycodestyle found violations (CI lint will fail). Fix them:\\n%s\\n' \"$out\" >&2; exit 2; }",
+            "timeout": 30,
+            "statusMessage": "Linting with pycodestyle"
+          }
+        ]
+      }
+    ]
+  }
+}

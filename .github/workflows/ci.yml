@@ -6,18 +6,16 @@ on:
     branches: [ main ]
 
 jobs:
-#   run_unit_test:
-#     runs-on: ubuntu-latest
-#     steps:
-#       - uses: actions/checkout@v4
-#       - uses: mamba-org/setup-micromamba@v2
-#         with:
-#           environment-file: environment.yml
-#           init-shell: bash
-#       - run: |
-#           eval "$(micromamba shell hook --shell bash)"
-#           micromamba activate kpproj
-#           python -m 
+  run_unit_test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          init-shell: bash
+      - run: python -m unittest discover -s testing -t .
+        shell: bash -l {0}
   run_linter:
     runs-on: ubuntu-latest
     steps:

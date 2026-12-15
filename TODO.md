@@ -5,7 +5,10 @@
 - Do rest of annalysis to fill in gaps
 - Start writing 
 
+- Look into why direct comparison is important compared to comparision all at one
+    - What role does skill score play in this
 - Tolerance window for binary storm prediction analysis
+- Think about adding more baseline forecasts
 
 - Investigate bootstrap methods for time mean varying series such as local block bootstrap or detrended block bootstrap
     - Conduct analysis using them if they prove relevant
@@ -27,3 +30,8 @@
 
 Write paper
 
+
+- Organize
+    - Update CLAUDE.MD
+    - Write down evaluation parameters for storm forecasting in HUMAN.MD
+    - Make sure github looks nice

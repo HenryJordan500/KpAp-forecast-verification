@@ -9,7 +9,8 @@ parser = argparse.ArgumentParser(description='Input',
 
 parser.add_argument('--config',
                     type=str,
-                    help='Config file what contains arguments for calander plots',
+                    help=('Config file what contains arguments for '
+                          'calander plots'),
                     required=False,
                     default='configs/calanders.yml')
 
@@ -22,7 +23,7 @@ f.close()
 for key in config.keys():
 
     plot_config = config[key]
-    
+
     if plot_config['include'] is True:
 
         start_date = plot_config['start_date']
@@ -31,10 +32,10 @@ for key in config.keys():
 
         # Clunky, fix at some point
         if key == 'three_day_forecast':
-            start_date = dt.datetime.combine(start_date, dt.time(hour=00, minute=30))
+            start_date = dt.datetime.combine(start_date,
+                                             dt.time(hour=00, minute=30))
 
         create_daily_calander_plot(report_name=key,
                                    start_date=start_date,
                                    end_date=end_date,
                                    width=width)
-    

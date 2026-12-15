@@ -1,7 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from src.extract_forecasts_utils import forecast_time_columns, save_forecast_csv
+from src.extract_forecasts_utils import (forecast_time_columns,
+                                         save_forecast_csv)
 
 DEFAULT_START_DATE = '2011-01-01'
 
@@ -38,7 +39,8 @@ def load_observed(file, value_col):
 
     df = pd.read_csv(f'extracted_data/{file}')
 
-    return pd.DatetimeIndex(pd.to_datetime(df['Datetime'])), df[value_col].to_numpy()
+    return (pd.DatetimeIndex(pd.to_datetime(df['Datetime'])),
+            df[value_col].to_numpy())
 
 
 def make_baseline_values(values, method, n_leads, recurrence_lag):
@@ -52,9 +54,9 @@ def make_baseline_values(values, method, n_leads, recurrence_lag):
     values: numpy.ndarray
         Observed value in each slot, in time order with no gaps.
     method: str
-        'real' (the observed values of slots k+1..k+n_leads), 'persistence' (the value of
-        slot k, repeated) or 'recurrence' (the value of each target slot recurrence_lag
-        slots earlier).
+        'real' (the observed values of slots k+1..k+n_leads), 'persistence'
+        (the value of slot k, repeated) or 'recurrence' (the value of each
+        target slot recurrence_lag slots earlier).
     n_leads: int
         Number of lead columns.
     recurrence_lag: int
@@ -65,7 +67,8 @@ def make_baseline_values(values, method, n_leads, recurrence_lag):
     slot_idx: numpy.ndarray
         Index k of the last observed slot before each forecast is issued.
     forecast_values: numpy.ndarray
-        Shape (len(slot_idx), n_leads). Row i is the forecast issued when slot slot_idx[i] finishes.
+        Shape (len(slot_idx), n_leads). Row i is the forecast issued when slot
+        slot_idx[i] finishes.
     """
 
     n = len(values)
@@ -78,8 +81,10 @@ def make_baseline_values(values, method, n_leads, recurrence_lag):
         slot_idx = np.arange(0, n)
         forecast_values = np.repeat(values[:, None], n_leads, axis=1)
     elif method == 'recurrence':
-        # Issue slot must be observed (k <= n-1) and its window must exist (k+1-lag <= n-n_leads)
-        slot_idx = np.arange(recurrence_lag - 1, min(n, n - n_leads + recurrence_lag))
+        # Issue slot must be observed (k <= n-1) and its window must exist
+        # (k+1-lag <= n-n_leads)
+        slot_idx = np.arange(recurrence_lag - 1,
+                             min(n, n - n_leads + recurrence_lag))
         forecast_values = windows[slot_idx + 1 - recurrence_lag]
     else:
         raise ValueError(f'Unknown baseline method: {method}')
@@ -87,13 +92,15 @@ def make_baseline_values(values, method, n_leads, recurrence_lag):
     return slot_idx, forecast_values
 
 
-def create_baseline_forecast(method, obs_file, value_col, lead_cols, step, recurrence_lag,
-                             dtype, out_name, start_date=DEFAULT_START_DATE, test=False):
+def create_baseline_forecast(method, obs_file, value_col, lead_cols, step,
+                             recurrence_lag, dtype, out_name,
+                             start_date=DEFAULT_START_DATE, test=False):
     """
-    Builds a baseline forecast dataframe in the shared forecast schema and saves it to csv.
+    Builds a baseline forecast dataframe in the shared forecast schema and
+    saves it to csv.
 
-    Each forecast is issued at T, the end of an observed slot, and starts at T, so
-    'Forecast Issued' == 'Forecast Start' and 'Start Offset (hr)' is 0.
+    Each forecast is issued at T, the end of an observed slot, and starts at T,
+    so 'Forecast Issued' == 'Forecast Start' and 'Start Offset (hr)' is 0.
 
     Parameters
     ----------
@@ -128,10 +135,9 @@ def create_baseline_forecast(method, obs_file, value_col, lead_cols, step, recur
 
     slot_times, values = load_observed(obs_file, value_col)
 
-    slot_idx, forecast_values = make_baseline_values(values=values,
-                                                     method=method,
-                                                     n_leads=len(lead_cols),
-                                                     recurrence_lag=recurrence_lag)
+    slot_idx, forecast_values = make_baseline_values(
+        values=values, method=method, n_leads=len(lead_cols),
+        recurrence_lag=recurrence_lag)
 
     issue_times = slot_times[slot_idx] + step
 
@@ -140,7 +146,8 @@ def create_baseline_forecast(method, obs_file, value_col, lead_cols, step, recur
         forecast_dict[col] = forecast_values[:, i].astype(dtype)
 
     df = pd.DataFrame(forecast_dict)
-    df = df[df['Forecast Issued'] >= pd.Timestamp(start_date)].reset_index(drop=True)
+    df = df[df['Forecast Issued']
+            >= pd.Timestamp(start_date)].reset_index(drop=True)
 
     save_forecast_csv(df, f'{save_path_lead}/{out_name}')
 
@@ -149,26 +156,33 @@ def create_baseline_forecast(method, obs_file, value_col, lead_cols, step, recur
 
 def _daily_Ap(method, out_name, start_date, test):
 
-    return create_baseline_forecast(method=method, obs_file='daily_Ap.csv', value_col='Ap',
-                                    lead_cols=AP_DAILY_LEAD_COLS, step=ONE_DAY,
-                                    recurrence_lag=RECURRENCE_LAG_DAILY, dtype=int,
-                                    out_name=out_name, start_date=start_date, test=test)
+    return create_baseline_forecast(method=method, obs_file='daily_Ap.csv',
+                                    value_col='Ap',
+                                    lead_cols=AP_DAILY_LEAD_COLS,
+                                    step=ONE_DAY,
+                                    recurrence_lag=RECURRENCE_LAG_DAILY,
+                                    dtype=int, out_name=out_name,
+                                    start_date=start_date, test=test)
 
 
 def _3hr_Kp(method, out_name, start_date, test):
 
-    return create_baseline_forecast(method=method, obs_file='3hour_Kp.csv', value_col='Kp',
-                                    lead_cols=KP_LEAD_COLS, step=THREE_HOUR,
-                                    recurrence_lag=RECURRENCE_LAG_3HR, dtype=float,
-                                    out_name=out_name, start_date=start_date, test=test)
+    return create_baseline_forecast(method=method, obs_file='3hour_Kp.csv',
+                                    value_col='Kp', lead_cols=KP_LEAD_COLS,
+                                    step=THREE_HOUR,
+                                    recurrence_lag=RECURRENCE_LAG_3HR,
+                                    dtype=float, out_name=out_name,
+                                    start_date=start_date, test=test)
 
 
 def _3hr_ap(method, out_name, start_date, test):
 
-    return create_baseline_forecast(method=method, obs_file='3hour_ap.csv', value_col='ap',
-                                    lead_cols=AP_3HR_LEAD_COLS, step=THREE_HOUR,
-                                    recurrence_lag=RECURRENCE_LAG_3HR, dtype=float,
-                                    out_name=out_name, start_date=start_date, test=test)
+    return create_baseline_forecast(method=method, obs_file='3hour_ap.csv',
+                                    value_col='ap', lead_cols=AP_3HR_LEAD_COLS,
+                                    step=THREE_HOUR,
+                                    recurrence_lag=RECURRENCE_LAG_3HR,
+                                    dtype=float, out_name=out_name,
+                                    start_date=start_date, test=test)
 
 
 def create_3day_Ap_from_real_vals(start_date=DEFAULT_START_DATE, test=False):
@@ -186,31 +200,43 @@ def create_3day_ap_from_real_vals(start_date=DEFAULT_START_DATE, test=False):
     return _3hr_ap('real', 'real_3day_3hr_ap.csv', start_date, test)
 
 
-def create_3day_Ap_persistence_forecast(start_date=DEFAULT_START_DATE, test=False):
+def create_3day_Ap_persistence_forecast(start_date=DEFAULT_START_DATE,
+                                        test=False):
 
-    return _daily_Ap('persistence', 'persistence_3day_daily_Ap.csv', start_date, test)
-
-
-def create_3day_Kp_persistence_forecast(start_date=DEFAULT_START_DATE, test=False):
-
-    return _3hr_Kp('persistence', 'persistence_3day_3hr_Kp.csv', start_date, test)
+    return _daily_Ap('persistence', 'persistence_3day_daily_Ap.csv',
+                     start_date, test)
 
 
-def create_3day_ap_persistence_forecast(start_date=DEFAULT_START_DATE, test=False):
+def create_3day_Kp_persistence_forecast(start_date=DEFAULT_START_DATE,
+                                        test=False):
 
-    return _3hr_ap('persistence', 'persistence_3day_3hr_ap.csv', start_date, test)
-
-
-def create_3day_Ap_recurrence_forecast(start_date=DEFAULT_START_DATE, test=False):
-
-    return _daily_Ap('recurrence', 'recurrence_3day_daily_Ap.csv', start_date, test)
+    return _3hr_Kp('persistence', 'persistence_3day_3hr_Kp.csv',
+                   start_date, test)
 
 
-def create_3day_Kp_recurrence_forecast(start_date=DEFAULT_START_DATE, test=False):
+def create_3day_ap_persistence_forecast(start_date=DEFAULT_START_DATE,
+                                        test=False):
 
-    return _3hr_Kp('recurrence', 'recurrence_3day_3hr_Kp.csv', start_date, test)
+    return _3hr_ap('persistence', 'persistence_3day_3hr_ap.csv',
+                   start_date, test)
 
 
-def create_3day_ap_recurrence_forecast(start_date=DEFAULT_START_DATE, test=False):
+def create_3day_Ap_recurrence_forecast(start_date=DEFAULT_START_DATE,
+                                       test=False):
 
-    return _3hr_ap('recurrence', 'recurrence_3day_3hr_ap.csv', start_date, test)
+    return _daily_Ap('recurrence', 'recurrence_3day_daily_Ap.csv',
+                     start_date, test)
+
+
+def create_3day_Kp_recurrence_forecast(start_date=DEFAULT_START_DATE,
+                                       test=False):
+
+    return _3hr_Kp('recurrence', 'recurrence_3day_3hr_Kp.csv',
+                   start_date, test)
+
+
+def create_3day_ap_recurrence_forecast(start_date=DEFAULT_START_DATE,
+                                       test=False):
+
+    return _3hr_ap('recurrence', 'recurrence_3day_3hr_ap.csv',
+                   start_date, test)
